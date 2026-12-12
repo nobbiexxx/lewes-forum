@@ -113,7 +113,7 @@ final class Lewes_Forum_Archive {
 
         add_rewrite_rule(
             '^forum/post/([^/]+)/([0-9]+)/?$',
-            'index.php?page_id=' . (int) $thread_page->ID . '&forum_thread=$matches[2]&forum_slug=$matches[1]',
+            'index.php?pagename=forum/post&forum_thread=$matches[2]&forum_slug=$matches[1]',
             'top'
         );
     }
