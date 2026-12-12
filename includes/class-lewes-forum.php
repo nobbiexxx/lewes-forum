@@ -75,7 +75,6 @@ final class Lewes_Forum {
         $page = max(1, absint(get_query_var('forum_page')));
         $result = $archive->get_latest_threads($page);
         $threads = $result['threads'];
-        $total_pages = (int) ceil($result['total'] / 30);
 
         $html = $this->styles();
         $html .= '<div class="lewes-forum lewes-forum--index">';
@@ -91,21 +90,8 @@ final class Lewes_Forum {
                 $html .= '<div class="lewes-forum__summary"><span>' .
                     esc_html($thread->Nickname ?: __('Anonymous', 'lewes-forum')) . '</span>';
                 $html .= '<span>' . esc_html(mysql2date(get_option('date_format'), $thread->Postdate)) . '</span>';
-                $html .= '<span>' . esc_html(sprintf(_n('%s post', '%s posts', (int) $thread->post_count, 'lewes-forum'), number_format_i18n((int) $thread->post_count))) . '</span>';
                 $html .= '</div></article>';
             }
-        }
-
-        if ($total_pages > 1) {
-            $html .= '<nav class="lewes-forum__pagination" aria-label="' . esc_attr__('Forum pages', 'lewes-forum') . '">';
-            for ($i = 1; $i <= $total_pages; $i++) {
-                if ($i === $page) {
-                    $html .= '<span class="current" aria-current="page">' . (int) $i . '</span>';
-                } else {
-                    $html .= '<a href="' . esc_url(add_query_arg('forum_page', $i, get_permalink())) . '">' . (int) $i . '</a>';
-                }
-            }
-            $html .= '</nav>';
         }
 
         $html .= '</div>';
@@ -125,9 +111,6 @@ final class Lewes_Forum {
         .lewes-forum__reply-title{font-size:1em;margin:0 0 8px}
         .lewes-forum__body{line-height:1.65;overflow-wrap:anywhere}
         .lewes-forum__back{margin:0 0 12px}
-        .lewes-forum__pagination{display:flex;gap:8px;margin:22px 0}
-        .lewes-forum__pagination a,.lewes-forum__pagination span{padding:5px 10px;border:1px solid #ccc;border-radius:4px;text-decoration:none}
-        .lewes-forum__pagination .current{font-weight:700;background:#eee}
         </style>';
     }
 }
