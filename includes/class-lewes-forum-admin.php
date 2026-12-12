@@ -112,7 +112,7 @@ final class Lewes_Forum_Admin {
                 <p><strong><?php esc_html_e('Total rows:', 'lewes-forum'); ?></strong> <?php echo esc_html(number_format_i18n($diagnostics['total'])); ?></p>
 
                 <h3><?php esc_html_e('Live field distribution', 'lewes-forum'); ?></h3>
-                <p><?php esc_html_e('These are counts only. The plugin is deliberately not treating any Live value as public or hidden until its meaning is confirmed.', 'lewes-forum'); ?></p>
+                <p><?php esc_html_e('Public archive queries now require Live = 1. Rows with Live = 0 are excluded from thread lists, search results, reply counts and thread views.', 'lewes-forum'); ?></p>
                 <table class="widefat striped" style="max-width:420px">
                     <thead><tr><th><?php esc_html_e('Live value', 'lewes-forum'); ?></th><th><?php esc_html_e('Rows', 'lewes-forum'); ?></th></tr></thead>
                     <tbody>
@@ -165,7 +165,7 @@ final class Lewes_Forum_Admin {
             <?php endif; ?>
 
             <h2><?php esc_html_e('Posting remains disabled', 'lewes-forum'); ?></h2>
-            <p><?php esc_html_e('The next step is to confirm the Live field and root-post conventions from these read-only results. Missing relationship targets will be tolerated and reported; historical rows will not be rewritten.', 'lewes-forum'); ?></p>
+            <p><?php esc_html_e('The public reader assumes opening posts have originID NULL, zero or their own ID, and replies point to the opening post ID. Confirm this against the diagnostics before enabling the archive on the live site. Missing relationship targets are tolerated; historical rows are never rewritten.', 'lewes-forum'); ?></p>
         </div>
         <?php
     }
