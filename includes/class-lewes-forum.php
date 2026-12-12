@@ -104,7 +104,7 @@ final class Lewes_Forum {
                 '</p></div>';
         }
 
-        $post_id = absint(get_query_var('forum_thread'));
+        $post_id = $this->requested_thread_id();
         if ($post_id < 1) {
             return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
                 esc_html__('No discussion was specified.', 'lewes-forum') .
@@ -152,6 +152,29 @@ final class Lewes_Forum {
 
         $html .= '</div></div>';
         return $html;
+    }
+
+    /**
+     * Read the thread ID from the actual request path as a reliable fallback.
+     * WordPress rewrite/query-var handling can vary with page builders and caches.
+     */
+    private function requested_thread_id(): int {
+        $query_id = absint(get_query_var('forum_thread'));
+        if ($query_id > 0) {
+            return $query_id;
+        }
+
+        $request_uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
+        $request_path = wp_parse_url($request_uri, PHP_URL_PATH);
+        if (!is_string($request_path)) {
+            return 0;
+        }
+
+        if (preg_match('#/forum/post/[^/]+/([0-9]+)/?$#', $request_path, $matches)) {
+            return absint($matches[1]);
+        }
+
+        return 0;
     }
 
     private function format_legacy_body(string $body): string {
