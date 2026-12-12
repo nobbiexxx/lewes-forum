@@ -20,7 +20,7 @@ final class Lewes_Forum {
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
         add_filter('request', [$this, 'route_legacy_thread_request'], 1);
-        add_filter('template_include', [$this, 'use_legacy_thread_template'], 99);
+        add_action('template_redirect', [$this, 'render_legacy_thread_template'], 0);
     }
 
     /**
@@ -56,15 +56,14 @@ final class Lewes_Forum {
     }
 
     /**
-     * Render legacy thread URLs outside Divi's page-builder content pipeline.
+     * Take over legacy thread requests before the theme's template loader.
      *
-     * Divi currently returns the page chrome but suppresses the page body for
-     * these rewritten requests. Keep the normal theme header/footer and render
-     * the forum shortcode directly in a lightweight plugin template.
+     * This is deliberately earlier than Divi's template rendering. The normal
+     * theme header/footer are retained, but the page-builder body is bypassed.
      */
-    public function use_legacy_thread_template(string $template): string {
+    public function render_legacy_thread_template(): void {
         if (!isset($_SERVER['REQUEST_URI'])) {
-            return $template;
+            return;
         }
 
         $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
@@ -73,14 +72,21 @@ final class Lewes_Forum {
         $pattern = '#^' . ($prefix !== '' ? $prefix . '/' : '') . 'post/([^/]+)/([0-9]+)/?$#';
 
         if (!preg_match($pattern, trim($path, '/'), $matches)) {
-            return $template;
+            return;
         }
 
         set_query_var('forum_slug', sanitize_title(rawurldecode($matches[1])));
         set_query_var('forum_thread', absint($matches[2]));
 
         $thread_template = LEWES_FORUM_DIR . 'templates/legacy-thread.php';
-        return is_readable($thread_template) ? $thread_template : $template;
+        if (!is_readable($thread_template)) {
+            return;
+        }
+
+        nocache_headers();
+        status_header(200);
+        require $thread_template;
+        exit;
     }
 
     public function render_forum($atts = [], $content = ''): string {
