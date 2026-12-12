@@ -9,7 +9,6 @@ final class Lewes_Forum_Installer {
         $charset = $wpdb->get_charset_collate();
         $users = $wpdb->prefix . 'lewes_forum_users';
         $post_state = $wpdb->prefix . 'lewes_forum_post_state';
-        $posts = $wpdb->prefix . 'lewes_forum_posts';
         $reports = $wpdb->prefix . 'lewes_forum_reports';
         $moderation = $wpdb->prefix . 'lewes_forum_moderation';
         $votes = $wpdb->prefix . 'lewes_forum_votes';
@@ -30,30 +29,8 @@ final class Lewes_Forum_Installer {
             KEY account_status (account_status)
         ) {$charset};";
 
-        // New posts are kept in a forum-owned table, never wp_posts. Replies
-        // may point into the immutable legacy archive through legacy_thread_id
-        // and legacy_parent_id; archive records themselves are never modified.
-        $sql[] = "CREATE TABLE {$posts} (
-            post_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-            thread_type varchar(12) NOT NULL DEFAULT 'native',
-            thread_id bigint(20) unsigned NOT NULL DEFAULT 0,
-            parent_post_id bigint(20) unsigned NULL,
-            legacy_parent_id bigint(20) unsigned NULL,
-            legacy_thread_id bigint(20) unsigned NULL,
-            forum_user_id bigint(20) unsigned NOT NULL,
-            subject varchar(190) NOT NULL DEFAULT '',
-            body longtext NOT NULL,
-            post_status varchar(20) NOT NULL DEFAULT 'published',
-            created_at datetime NOT NULL,
-            updated_at datetime NOT NULL,
-            PRIMARY KEY  (post_id),
-            KEY thread_lookup (thread_type, thread_id, post_status, created_at),
-            KEY legacy_thread (legacy_thread_id, post_status, created_at),
-            KEY parent_post (parent_post_id),
-            KEY forum_user (forum_user_id),
-            KEY post_status (post_status)
-        ) {$charset};";
-
+        // Moderation state is stored separately so the legacy forum table's
+        // columns and historical rows need not be altered to hide/restore posts.
         $sql[] = "CREATE TABLE {$post_state} (
             post_id bigint(20) unsigned NOT NULL,
             is_deleted tinyint(1) NOT NULL DEFAULT 0,
