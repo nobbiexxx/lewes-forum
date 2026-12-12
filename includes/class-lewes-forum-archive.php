@@ -74,28 +74,25 @@ final class Lewes_Forum_Archive {
         $page = max(1, $page);
         $offset = ($page - 1) * self::PAGE_SIZE;
 
-        // Only live opening posts can make a thread visible.
-        $total = (int) $wpdb->get_var(
-            "SELECT COUNT(*) FROM {$table}
-             WHERE Live = 1 AND (originID IS NULL OR originID = 0 OR originID = ID)"
-        );
-
+        /*
+         * Keep the archive landing query deliberately simple. The former
+         * per-root COUNT and MAX subqueries caused repeated scans of the
+         * 227k-row legacy table and saturated MariaDB under concurrent hits.
+         * Counts/activity and accurate pagination can return once suitable
+         * indexes and a measured query plan are in place.
+         */
         $threads = $wpdb->get_results($wpdb->prepare(
-            "SELECT root.ID, root.Subject, root.Nickname, root.Postdate,
-                    (SELECT COUNT(*) FROM {$table} reply
-                     WHERE reply.Live = 1 AND (reply.ID = root.ID OR reply.originID = root.ID)) AS post_count,
-                    (SELECT MAX(activity.Postdate) FROM {$table} activity
-                     WHERE activity.Live = 1 AND (activity.ID = root.ID OR activity.originID = root.ID)) AS last_activity
+            "SELECT root.ID, root.Subject, root.Nickname, root.Postdate
              FROM {$table} root
              WHERE root.Live = 1
                AND (root.originID IS NULL OR root.originID = 0 OR root.originID = root.ID)
-             ORDER BY COALESCE(last_activity, root.Postdate) DESC, root.ID DESC
+             ORDER BY root.ID DESC
              LIMIT %d OFFSET %d",
             self::PAGE_SIZE,
             $offset
         ));
 
-        return ['threads' => is_array($threads) ? $threads : [], 'total' => $total];
+        return ['threads' => is_array($threads) ? $threads : [], 'total' => 0];
     }
 
     public static function thread_url(int $post_id, string $subject = ''): string {
