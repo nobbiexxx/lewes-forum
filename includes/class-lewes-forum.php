@@ -34,6 +34,10 @@ final class Lewes_Forum {
 
         $existing = get_page_by_path('forum/post', OBJECT, 'page');
         if ($existing) {
+            if (get_option('lewes_forum_rewrite_version') !== LEWES_FORUM_VERSION) {
+                flush_rewrite_rules(false);
+                update_option('lewes_forum_rewrite_version', LEWES_FORUM_VERSION, false);
+            }
             return (int) $existing->ID;
         }
 
