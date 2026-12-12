@@ -158,7 +158,7 @@ final class Lewes_Forum {
         }
 
         $html .= '</ul></div>';
-
+        return $html;
     }
 
     private function format_legacy_body(string $body): string {
@@ -181,6 +181,13 @@ final class Lewes_Forum {
     private function styles(): string {
         return '<style>
         .lewes-forum{max-width:100%;color:inherit}
+        .lewes-forum--index ul.threads{list-style:none;margin:0;padding:0}
+        .lewes-forum--index li.thread{list-style:none;margin:0;padding:7px 4px;border-bottom:1px solid #ddd;line-height:1.5}
+        .lewes-forum--index li.thread>a{text-decoration:none}
+        .lewes-forum--index .Author,.lewes-forum--index .Date{display:inline-block;margin-left:3px}
+        .lewes-forum--index .newstar{margin-left:5px}
+        .lewes-forum--index .newstar.hidden{display:none}
+        .lewes-forum--index ul.responses{list-style:none;margin:0;padding:0}
         .lewes-forum .replies{width:100%}
         .lewes-forum .col-lg-12{box-sizing:border-box;width:100%;position:relative;padding:12px 15px;margin:0 0 12px;border:1px solid #ddd;border-radius:6px}
         .lewes-forum .clickedreply{background:#fff}
