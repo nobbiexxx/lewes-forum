@@ -104,9 +104,23 @@ final class Lewes_Forum_Archive {
     }
 
     public static function register_rewrite_rule(): void {
+        $thread_page = get_page_by_path('forum/post', OBJECT, 'page');
+        if (!$thread_page || $thread_page->post_status !== 'publish') {
+            return;
+        }
+
         add_rewrite_rule(
-            '^forum/post/([^/]+)/([0-9]+)/?$',
-            'index.php?pagename=forum/post&forum_thread=$matches[2]&forum_slug=$matches[1]',
+            '^forum/post/([^/]+)/([0-9]+)/?
+
+    public static function register_query_vars(array $vars): array {
+        $vars[] = 'forum_thread';
+        $vars[] = 'forum_slug';
+        $vars[] = 'forum_page';
+        return $vars;
+    }
+}
+,
+            'index.php?page_id=' . (int) $thread_page->ID . '&forum_thread=$matches[2]&forum_slug=$matches[1]',
             'top'
         );
     }
