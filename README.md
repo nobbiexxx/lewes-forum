@@ -1,35 +1,41 @@
 # Lewes Forum
 
-A WordPress plugin to restore the Lewes Forum experience while preserving the legacy forum archive.
+A WordPress plugin to restore the Lewes Forum experience while preserving the original forum archive.
 
-## Development status
+## Current release
 
-Initial foundation. The legacy table is read-only at this stage. No historical records are modified.
+The shortcode `[lewes_forum]` displays the read-only historical archive from the existing `{WordPress prefix}forum` table. Thread links use the historic URL format:
 
-## Requirements
+`/forum/post/{slug}/{postID}#Lewes`
 
-- WordPress with PHP 8.1+
-- MySQL/MariaDB supported by the host
-- Divi-compatible shortcode integration
+The supplied post ID can identify either the opening post or a reply; the plugin resolves it to the opening post and displays the complete live thread.
+
+## Data protection
+
+- The existing forum table remains the source of truth for historical posts.
+- This plugin does not create a second posts table and does not use `wp_posts` for forum content.
+- Historical rows are read only.
+- Public queries include only rows where `Live = 1`.
+- A thread is public only when its opening post is live.
+- Email addresses, IP addresses and legacy user identifiers are never rendered publicly.
+- Missing legacy references are diagnosed, not repaired by modifying archived rows.
 
 ## Installation
 
-Upload this plugin to `wp-content/plugins/lewes-forum/` and activate it in WordPress.
+Upload this plugin to `wp-content/plugins/lewes-forum/` and activate it.
 
-The activation routine creates separate tables for forum accounts, votes, reports, moderation history and post moderation state. It does not alter or import the legacy forum table.
+Add `[lewes_forum]` to the WordPress page whose slug is `forum`. If legacy thread URLs return a 404 after updating, visit **Settings → Permalinks** and click **Save Changes** once.
 
-## Shortcode
+## Development status
 
-Add `[lewes_forum]` to a WordPress page.
+Implemented:
+1. Plugin foundation and independent forum-account table.
+2. Read-only adapter for the legacy archive.
+3. Public thread index and full thread display using legacy URLs.
+4. Live-only public visibility checks.
 
-## Development stages
-
-1. Plugin foundation, independent forum tables, shortcode and admin diagnostics.
-2. Read-only legacy archive adapter after schema/relationship verification.
-3. Forum registration, login, posting and replies.
-4. Reports, moderation, suspension and audit trail.
-5. Original visual recreation and responsive refinements.
-
-## Safety
-
-The plugin must never expose legacy email addresses, IP addresses or internal user identifiers publicly. Historical data remains unchanged unless a separately reviewed migration explicitly authorises a change.
+Not yet implemented:
+- Independent registration and login.
+- Creating new posts and replies.
+- Reporting, moderation, suspension and audit workflows.
+- Full recreation of the original forum interface.
