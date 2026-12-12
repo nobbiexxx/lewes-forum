@@ -27,6 +27,9 @@ jobs:
           mkdir -p dist
           cp lewes-forum.php README.md dist/
           cp -R includes dist/
+          if [ -d templates ]; then
+            cp -R templates dist/
+          fi
           if [ -d assets ]; then
             cp -R assets dist/
           fi
