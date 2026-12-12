@@ -4,7 +4,7 @@ A WordPress plugin to restore the Lewes Forum experience while preserving the or
 
 ## Current release
 
-The shortcode `[lewes_forum]` displays the read-only historical archive from the existing `{WordPress prefix}forum` table. Thread links use the historic URL format:
+The shortcode `[lewes_forum]` displays the historical archive from the existing `{WordPress prefix}forum` table. Visitors can register independent forum accounts, log in and reply to live discussions. Thread links use the historic URL format:
 
 `/forum/post/{slug}/{postID}#Lewes`
 
@@ -14,7 +14,11 @@ The supplied post ID can identify either the opening post or a reply; the plugin
 
 - The existing forum table remains the source of truth for historical posts.
 - This plugin does not create a second posts table and does not use `wp_posts` for forum content.
-- Historical rows are read only.
+- Historical rows are read only; new replies are appended to the same table.
+- New replies set `originID` to the opening post and `PrevRef` to the preceding post.
+- New replies explicitly set `Live = 1`.
+- Forum account passwords are stored using PHP's password hashing API.
+- Forum accounts are independent of WordPress accounts.
 - Public queries include only rows where `Live = 1`.
 - A thread is public only when its opening post is live.
 - Email addresses, IP addresses and legacy user identifiers are never rendered publicly.
@@ -29,13 +33,14 @@ Add `[lewes_forum]` to the WordPress page whose slug is `forum`. If legacy threa
 ## Development status
 
 Implemented:
-1. Plugin foundation and independent forum-account table.
-2. Read-only adapter for the legacy archive.
-3. Public thread index and full thread display using legacy URLs.
-4. Live-only public visibility checks.
+Implemented:
+1. Independent forum account registration and login.
+2. Password hashing and signed, HTTP-only forum session cookies.
+3. Reply form, validation and insertion into the existing legacy table.
+4. Legacy thread relationships using `originID` and `PrevRef`.
+5. Live-only public visibility checks.
 
 Not yet implemented:
-- Independent registration and login.
-- Creating new posts and replies.
-- Reporting, moderation, suspension and audit workflows.
+- Email verification and password reset.
+- Administrator moderation, suspension and audit workflows.
 - Full recreation of the original forum interface.
