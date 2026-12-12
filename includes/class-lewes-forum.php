@@ -20,7 +20,7 @@ final class Lewes_Forum {
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
         add_filter('request', [$this, 'route_legacy_thread_request'], 1);
-        add_action('template_redirect', [$this, 'render_legacy_thread_template'], 0);
+        add_filter('the_content', [$this, 'filter_legacy_thread_content'], 1);
     }
 
     /**
@@ -56,37 +56,25 @@ final class Lewes_Forum {
     }
 
     /**
-     * Take over legacy thread requests before the theme's template loader.
-     *
-     * This is deliberately earlier than Divi's template rendering. The normal
-     * theme header/footer are retained, but the page-builder body is bypassed.
+     * Replace the Forum page body for a legacy thread request while allowing
+     * Divi's normal page template, Theme Builder header and footer to render.
      */
-    public function render_legacy_thread_template(): void {
-        if (!isset($_SERVER['REQUEST_URI'])) {
-            return;
+    public function filter_legacy_thread_content(string $content): string {
+        if (!is_singular('page') || get_queried_object_id() < 1) {
+            return $content;
         }
 
-        $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
-        $forum_path = trim((string) wp_parse_url(home_url('/forum/'), PHP_URL_PATH), '/');
-        $prefix = preg_quote($forum_path, '#');
-        $pattern = '#^' . ($prefix !== '' ? $prefix . '/' : '') . 'post/([^/]+)/([0-9]+)/?$#';
-
-        if (!preg_match($pattern, trim($path, '/'), $matches)) {
-            return;
+        $forum_page = get_page_by_path('forum', OBJECT, 'page');
+        if (!$forum_page || get_queried_object_id() !== (int) $forum_page->ID) {
+            return $content;
         }
 
-        set_query_var('forum_slug', sanitize_title(rawurldecode($matches[1])));
-        set_query_var('forum_thread', absint($matches[2]));
-
-        $thread_template = LEWES_FORUM_DIR . 'templates/legacy-thread.php';
-        if (!is_readable($thread_template)) {
-            return;
+        $post_id = absint(get_query_var('forum_thread'));
+        if ($post_id < 1) {
+            return $content;
         }
 
-        nocache_headers();
-        status_header(200);
-        require $thread_template;
-        exit;
+        return $this->render_forum();
     }
 
     public function render_forum($atts = [], $content = ''): string {
