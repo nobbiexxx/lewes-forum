@@ -19,16 +19,15 @@ final class Lewes_Forum {
         add_shortcode('lewes_forum', [$this, 'render_forum']);
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
-        add_action('parse_request', [$this, 'route_legacy_thread_request'], 1);
+        add_filter('request', [$this, 'route_legacy_thread_request'], 1);
     }
 
     /**
-     * Fallback routing for historic thread URLs when rewrite rules are stale
-     * or another plugin/theme interferes with the normal rewrite resolution.
+     * Resolve historic thread URLs to the published Forum page before WP_Query.
      */
-    public function route_legacy_thread_request($wp): void {
-        if (!is_object($wp) || !isset($_SERVER['REQUEST_URI'])) {
-            return;
+    public function route_legacy_thread_request(array $query_vars): array {
+        if (!isset($_SERVER['REQUEST_URI'])) {
+            return $query_vars;
         }
 
         $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
@@ -37,12 +36,22 @@ final class Lewes_Forum {
         $pattern = '#^' . ($prefix !== '' ? $prefix . '/' : '') . 'post/([^/]+)/([0-9]+)/?$#';
 
         if (!preg_match($pattern, trim($path, '/'), $matches)) {
-            return;
+            return $query_vars;
         }
 
-        $wp->query_vars['pagename'] = 'forum';
-        $wp->query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
-        $wp->query_vars['forum_thread'] = absint($matches[2]);
+        // Resolve the existing Forum page as a page-ID query before WP_Query
+        // is constructed. Avoid mutating WP::query_vars in parse_request,
+        // which can leave page-builder integrations with an incomplete page query.
+        $forum_page = get_page_by_path('forum', OBJECT, 'page');
+        if (!$forum_page || $forum_page->post_status !== 'publish') {
+            return $query_vars;
+        }
+
+        unset($query_vars['pagename'], $query_vars['name'], $query_vars['error']);
+        $query_vars['page_id'] = (int) $forum_page->ID;
+        $query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
+        $query_vars['forum_thread'] = absint($matches[2]);
+        return $query_vars;
     }
 
     public function render_forum($atts = [], $content = ''): string {
