@@ -20,6 +20,7 @@ final class Lewes_Forum {
         add_shortcode('lewes_forum_thread', [$this, 'render_forum_thread']);
         add_action('parse_request', ['Lewes_Forum_Archive', 'route_legacy_thread_request'], 1);
         add_action('init', [$this, 'ensure_thread_page'], 20);
+        Lewes_Forum_Auth::register_hooks();
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
     }
 
@@ -173,7 +174,9 @@ final class Lewes_Forum {
             $html .= '</div>';
         }
 
-        $html .= '</div></div>';
+        $html .= '</div>';
+        $html .= Lewes_Forum_Auth::render_reply_area((int) $root->ID);
+        $html .= '</div>';
         return $html;
     }
 
@@ -241,6 +244,14 @@ final class Lewes_Forum {
         .lewes-forum .lewes-forum__body{line-height:1.7em;margin-top:10px;overflow-wrap:anywhere}
         .lewes-forum .lewes-forum__body img{width:100%;height:auto;max-width:100%;border-radius:6px}
         .lewes-forum .col-lg-12:after{content:"";display:block;clear:both}
+        .lewes-forum__reply-area{margin-top:28px;padding-top:20px;border-top:1px solid #ddd}
+        .lewes-forum__form{display:flex;flex-direction:column;gap:10px;max-width:100%;margin:12px 0 22px}
+        .lewes-forum__form label{display:flex;flex-direction:column;gap:5px;font-weight:600}
+        .lewes-forum__form input:not([type=checkbox]),.lewes-forum__form textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #bbb;border-radius:4px;font:inherit}
+        .lewes-forum__form button{align-self:flex-start;padding:9px 18px;border:0;border-radius:4px;background:#333;color:#fff;cursor:pointer}
+        .lewes-forum__terms{display:flex!important;flex-direction:row!important;align-items:center;font-weight:400!important}
+        .lewes-forum__account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+        .lewes-forum__honeypot{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
         </style>';
     }
 }
