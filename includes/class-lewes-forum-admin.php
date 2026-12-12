@@ -28,6 +28,7 @@ final class Lewes_Forum_Admin {
         $legacy_exists = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($legacy_table)));
         $tables = array(
             'Accounts' => $wpdb->prefix . 'lewes_forum_users',
+            'New forum posts' => $wpdb->prefix . 'lewes_forum_posts',
             'Post moderation state' => $wpdb->prefix . 'lewes_forum_post_state',
             'Reports' => $wpdb->prefix . 'lewes_forum_reports',
             'Moderation audit' => $wpdb->prefix . 'lewes_forum_moderation',
@@ -49,7 +50,7 @@ final class Lewes_Forum_Admin {
                 </tbody>
             </table>
             <h2><?php esc_html_e('Next stage', 'lewes-forum'); ?></h2>
-            <p><?php esc_html_e('Connect the existing WV5myY_forum archive using its verified table name and relationship rules. The connector will be read-only initially.', 'lewes-forum'); ?></p>
+            <p><?php esc_html_e('Connect the existing WV5myY_forum archive using its verified table name and relationship rules. The connector will be read-only initially. New replies to archived threads will be stored in the separate forum posts table.', 'lewes-forum'); ?></p>
         </div>
         <?php
     }
