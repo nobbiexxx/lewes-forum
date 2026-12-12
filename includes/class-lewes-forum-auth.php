@@ -85,11 +85,18 @@ final class Lewes_Forum_Auth {
 
     private static function login_account(): void {
         global $wpdb;
+        $rate_key = 'lewes_forum_login_' . hash('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        $attempts = (int) get_transient($rate_key);
+        if ($attempts >= 8) { self::fail('login'); }
         $identity = trim(sanitize_text_field(wp_unslash($_POST['forum_identity'] ?? '')));
         $password = (string) wp_unslash($_POST['forum_password'] ?? '');
         $table = self::users_table();
         $user = $wpdb->get_row($wpdb->prepare("SELECT user_id, password_hash, status FROM {$table} WHERE username = %s OR email = %s LIMIT 1", $identity, $identity));
-        if (!$user || $user->status !== 'active' || !password_verify($password, $user->password_hash)) { self::fail('login'); }
+        if (!$user || $user->status !== 'active' || !password_verify($password, $user->password_hash)) {
+            set_transient($rate_key, $attempts + 1, 15 * MINUTE_IN_SECONDS);
+            self::fail('login');
+        }
+        delete_transient($rate_key);
         $wpdb->update($table, ['last_login_at' => current_time('mysql', true)], ['user_id' => (int) $user->user_id]);
         self::set_session((int) $user->user_id);
         self::redirect();
