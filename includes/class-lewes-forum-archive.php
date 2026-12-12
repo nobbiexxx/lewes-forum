@@ -102,21 +102,28 @@ final class Lewes_Forum_Archive {
     }
 
     /**
-     * Map the legacy URL to the real Divi child page without adding any
-     * custom query vars. The shortcode reads the post ID from REQUEST_URI.
-     * This gives Divi the same main query as /forum/post/ itself.
+     * Resolve legacy thread URLs during WordPress parse_request, after normal
+     * request parsing but before the main query runs. This bypasses rewrite
+     * matching and makes the main query an ordinary published page query.
      */
-    public static function register_rewrite_rule(): void {
+    public static function route_legacy_thread_request($wp): void {
+        $request_uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
+        $request_path = wp_parse_url($request_uri, PHP_URL_PATH);
+
+        if (!is_string($request_path) ||
+            !preg_match('#^/forum/post/[^/]+/([0-9]+)/?$#', $request_path, $matches)) {
+            return;
+        }
+
         $thread_page = get_page_by_path('forum/post', OBJECT, 'page');
         if (!$thread_page || $thread_page->post_status !== 'publish') {
             return;
         }
 
-        add_rewrite_rule(
-            '^forum/post/([^/]+)/([0-9]+)/?$',
-            'index.php?pagename=forum/post',
-            'top'
-        );
+        // Replace all parsed routing vars with the actual Divi page ID.
+        $wp->query_vars = ['page_id' => (int) $thread_page->ID];
+        $wp->matched_rule = 'lewes-forum-legacy-thread';
+        $wp->matched_query = 'page_id=' . (int) $thread_page->ID;
     }
 
     public static function register_query_vars(array $vars): array {
