@@ -1,0 +1,40 @@
+name: Deploy Lewes Forum
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check PHP syntax
+        run: |
+          find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Prepare plugin files
+        run: |
+          mkdir -p dist
+          cp lewes-forum.php README.md dist/
+          cp -R includes assets dist/
+
+      - name: Deploy plugin over encrypted FTPS
+        uses: dennisameling/ftp-upload-action@v2
+        with:
+          server: ${{ secrets.SFTP_HOST }}
+          username: ${{ secrets.SFTP_USERNAME }}
+          password: ${{ secrets.SFTP_PASSWORD }}
+          port: 21
+          secure: true
+          local_dir: ./dist/
+          server_dir: /httpdocs/wp-content/plugins/lewes-forum/
