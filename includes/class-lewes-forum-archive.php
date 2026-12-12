@@ -106,7 +106,7 @@ final class Lewes_Forum_Archive {
     public static function register_rewrite_rule(): void {
         add_rewrite_rule(
             '^forum/post/([^/]+)/([0-9]+)/?$',
-            'index.php?pagename=forum&forum_thread=$matches[2]&forum_slug=$matches[1]',
+            'index.php?pagename=forum/post&forum_thread=$matches[2]&forum_slug=$matches[1]',
             'top'
         );
     }
