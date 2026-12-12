@@ -2,33 +2,32 @@
 
 A WordPress plugin to restore the Lewes Forum experience while preserving the legacy forum archive.
 
-## Development status
+## Data separation
 
-Initial foundation. The legacy table is read-only at this stage. No historical records are modified.
+- Historical posts remain in the existing `WV5myY_forum` table (resolved using the site's WordPress table prefix).
+- New discussions and replies are stored in the plugin-owned `{prefix}lewes_forum_posts` table.
+- A new reply to an archived discussion records the legacy thread/post IDs as references. It does not insert into or alter the historical table.
+- Forum member accounts are independent of WordPress accounts and stored in `{prefix}lewes_forum_users`.
+- Votes, reports, moderation state and audit history use dedicated plugin-owned tables.
+- No forum posts are stored in `wp_posts`.
 
-## Requirements
+## Legacy relationship handling
 
-- WordPress with PHP 8.1+
-- MySQL/MariaDB supported by the host
-- Divi-compatible shortcode integration
+The archive uses `ID`, `originID` and `PrevRef`. These are treated as references, not assumptions that every target exists. The archive adapter will tolerate missing targets and report them for diagnosis. It will not automatically repair, delete or hide records because a reference is missing.
 
 ## Installation
 
 Upload this plugin to `wp-content/plugins/lewes-forum/` and activate it in WordPress.
 
-The activation routine creates separate tables for forum accounts, votes, reports, moderation history and post moderation state. It does not alter or import the legacy forum table.
+Activation creates only plugin-owned `lewes_forum_*` tables. It does not alter, migrate or delete legacy forum records.
 
 ## Shortcode
 
-Add `[lewes_forum]` to a WordPress page.
+Add `[lewes_forum]` to a Divi page.
 
-## Development stages
+## Development status
 
-1. Plugin foundation, independent forum tables, shortcode and admin diagnostics.
-2. Read-only legacy archive adapter after schema/relationship verification.
-3. Forum registration, login, posting and replies.
-4. Reports, moderation, suspension and audit trail.
-5. Original visual recreation and responsive refinements.
+The current build is the database and shortcode foundation. Public archive browsing, independent registration/login, posting, reports and moderation are not yet implemented.
 
 ## Safety
 
