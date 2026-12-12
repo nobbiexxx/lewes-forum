@@ -27,8 +27,8 @@ final class Lewes_Forum_Admin {
 
         $integrity = Lewes_Forum_Database::legacy_integrity();
         echo '<div class="wrap"><h1>Lewes Forum</h1>';
-        echo '<p>The archive is read from its existing forum table. New forum content and forum accounts use separate forum-owned tables. No forum content is stored in <code>wp_posts</code>.</p>';
-        echo '<h2>Legacy archive</h2>';
+        echo '<p>Historical and new forum posts will use the existing legacy forum table. This plugin does not create a second posts table or store forum posts in <code>wp_posts</code>. The legacy archive is currently read-only.</p>';
+        echo '<h2>Legacy archive diagnostics</h2>';
 
         if (empty($integrity['available'])) {
             echo '<div class="notice notice-error"><p>' . esc_html($integrity['message']) . '</p></div>';
@@ -36,14 +36,15 @@ final class Lewes_Forum_Admin {
             echo '<table class="widefat striped" style="max-width:680px"><tbody>';
             echo '<tr><th>Source table</th><td><code>' . esc_html($integrity['table']) . '</code></td></tr>';
             echo '<tr><th>Total archived posts</th><td>' . esc_html(number_format_i18n($integrity['total_posts'])) . '</td></tr>';
+            echo '<tr><th>Live posts</th><td>' . esc_html(number_format_i18n($integrity['live_posts'])) . '</td></tr>';
             echo '<tr><th>Missing originID targets</th><td>' . esc_html(number_format_i18n($integrity['orphan_origins'])) . '</td></tr>';
             echo '<tr><th>Missing PrevRef targets</th><td>' . esc_html(number_format_i18n($integrity['orphan_previous'])) . '</td></tr>';
             echo '</tbody></table>';
-            echo '<p>Missing references are diagnostic only. The plugin does not rewrite, delete or suppress archived records because of them.</p>';
+            echo '<p>Missing references are diagnostic only. Historical rows are not rewritten or deleted. Public archive queries exclude every row where <code>Live</code> is not 1.</p>';
         }
 
-        echo '<h2>Development status</h2>';
-        echo '<p>Database foundation only. Archive browsing, independent registration/login, posting, reporting and moderation are the next stages.</p>';
+        echo '<h2>Current functionality</h2>';
+        echo '<p>The public shortcode displays the live historical thread archive. Opening a thread through its legacy URL resolves the supplied post ID to its opening post, including when the supplied ID belongs to a reply. Registration, posting, replies and moderation are not implemented yet.</p>';
         echo '</div>';
     }
 }
