@@ -15,11 +15,12 @@ final class Lewes_Forum_Database {
 
         $charset = $wpdb->get_charset_collate();
         $users = $wpdb->prefix . 'lewes_forum_users';
-        $posts = $wpdb->prefix . 'lewes_forum_posts';
         $reports = $wpdb->prefix . 'lewes_forum_reports';
         $votes = $wpdb->prefix . 'lewes_forum_votes';
         $moderation = $wpdb->prefix . 'lewes_forum_moderation';
 
+        // The legacy forum table remains the single source of truth for posts.
+        // This installer deliberately does not create or alter a posts table.
         dbDelta("CREATE TABLE {$users} (
             user_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             username varchar(50) NOT NULL,
@@ -33,30 +34,6 @@ final class Lewes_Forum_Database {
             PRIMARY KEY  (user_id),
             UNIQUE KEY username (username),
             UNIQUE KEY email (email),
-            KEY status (status)
-        ) {$charset};");
-
-        // New forum posts are separate from both the legacy archive and wp_posts.
-        // legacy_thread_id permits replies to be displayed within archived threads.
-        dbDelta("CREATE TABLE {$posts} (
-            post_id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-            thread_type varchar(12) NOT NULL DEFAULT 'native',
-            thread_id bigint(20) unsigned NOT NULL DEFAULT 0,
-            parent_post_id bigint(20) unsigned NULL,
-            legacy_parent_id bigint(20) unsigned NULL,
-            legacy_thread_id bigint(20) unsigned NULL,
-            forum_user_id bigint(20) unsigned NOT NULL,
-            subject varchar(190) NOT NULL DEFAULT '',
-            body longtext NOT NULL,
-            status varchar(20) NOT NULL DEFAULT 'published',
-            created_at datetime NOT NULL,
-            updated_at datetime NOT NULL,
-            deleted_at datetime NULL,
-            PRIMARY KEY  (post_id),
-            KEY thread_lookup (thread_type, thread_id, status, created_at),
-            KEY legacy_thread (legacy_thread_id, status, created_at),
-            KEY parent_post (parent_post_id),
-            KEY forum_user (forum_user_id),
             KEY status (status)
         ) {$charset};");
 
@@ -131,11 +108,13 @@ final class Lewes_Forum_Database {
                AND previous_post.ID IS NULL"
         );
         $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table}");
+        $live = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table} WHERE Live = 1");
 
         return [
             'available' => true,
             'table' => $table,
             'total_posts' => $total,
+            'live_posts' => $live,
             'orphan_origins' => $orphan_origins,
             'orphan_previous' => $orphan_previous,
         ];
