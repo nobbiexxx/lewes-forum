@@ -133,10 +133,20 @@ final class Lewes_Forum_Archive {
             return $query_vars;
         }
 
-        $query_vars['pagename'] = 'forum/post';
+        /*
+         * Resolve the real child page and query it by page ID. Supplying only
+         * pagename here can leave Divi with an incomplete page query on these
+         * deeper legacy URLs, which bypasses the normal page template output.
+         */
+        $thread_page = get_page_by_path('forum/post', OBJECT, 'page');
+        if (!$thread_page || $thread_page->post_status !== 'publish') {
+            return $query_vars;
+        }
+
+        $query_vars['page_id'] = (int) $thread_page->ID;
         $query_vars['forum_thread'] = absint($matches[2]);
         $query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
-        unset($query_vars['page_id'], $query_vars['name'], $query_vars['error']);
+        unset($query_vars['pagename'], $query_vars['name'], $query_vars['error']);
 
         return $query_vars;
     }
