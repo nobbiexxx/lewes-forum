@@ -19,6 +19,30 @@ final class Lewes_Forum {
         add_shortcode('lewes_forum', [$this, 'render_forum']);
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
+        add_action('parse_request', [$this, 'route_legacy_thread_request'], 1);
+    }
+
+    /**
+     * Fallback routing for historic thread URLs when rewrite rules are stale
+     * or another plugin/theme interferes with the normal rewrite resolution.
+     */
+    public function route_legacy_thread_request($wp): void {
+        if (!is_object($wp) || !isset($_SERVER['REQUEST_URI'])) {
+            return;
+        }
+
+        $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
+        $forum_path = trim((string) wp_parse_url(home_url('/forum/'), PHP_URL_PATH), '/');
+        $prefix = preg_quote($forum_path, '#');
+        $pattern = '#^' . ($prefix !== '' ? $prefix . '/' : '') . 'post/([^/]+)/([0-9]+)/?$#';
+
+        if (!preg_match($pattern, trim($path, '/'), $matches)) {
+            return;
+        }
+
+        $wp->query_vars['pagename'] = 'forum';
+        $wp->query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
+        $wp->query_vars['forum_thread'] = absint($matches[2]);
     }
 
     public function render_forum($atts = [], $content = ''): string {
