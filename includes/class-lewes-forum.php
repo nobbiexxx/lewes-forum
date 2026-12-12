@@ -105,26 +105,29 @@ final class Lewes_Forum {
 
             $root = $posts[0];
             $html = $this->styles();
-            $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes">';
-            $html .= '<h1 class="lewes-forum__thread-title">' . esc_html($root->Subject ?: __('Discussion', 'lewes-forum')) . '</h1>';
+            $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes"><div class="replies">';
 
             foreach ($posts as $post) {
-                $html .= '<article class="lewes-forum__post" id="post-' . (int) $post->ID . '">';
+                $post_id = (int) $post->ID;
+                $is_root = ($post_id === (int) $root->ID);
                 $likes = isset($post->Dolike) ? (int) $post->Dolike : 0;
-                if ($likes > 0) {
-                    $html .= '<div class="lewes-forum__likes">' . $likes . '</div>';
-                }
-                $html .= '<p class="lewes-forum__post-meta">On ' .
-                    esc_html(mysql2date('D j M \\a\\t g:ia', $post->Postdate)) .
-                    ' <strong>' . esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) .
-                    '</strong> wrote:</p>';
-                $html .= '<div class="lewes-forum__body">' .
-                    wp_kses_post(wpautop((string) $post->Body)) . '</div>';
-                $html .= '</article>';
+                $dislikes = isset($post->Dislike) ? (int) $post->Dislike : 0;
+                $date = mysql2date('D j M \\a\\t g:ia', $post->Postdate);
+
+                $html .= '<a name="' . $post_id . '" id="' . $post_id . '"></a>';
+                $html .= '<div class="col-lg-12 img-rounded ' . ($is_root ? 'clickedreply' : 'reply') . '">';
+                $html .= '<div class="divRate" rel="' . $post_id . '">';
+                $html .= '<div class="sLike"><i class="imgLike fa-flip-horizontal fa fa-thumbs-up"></i><span class="iLike">' . $likes . '</span></div>';
+                $html .= '<div class="sDislike"><span class="iDislike">' . ($dislikes > 0 ? $dislikes : '&nbsp;') . '</span><i class="imgDislike fa fa-thumbs-o-down"></i></div>';
+                $html .= '</div>';
+                $html .= '<span class="lewes-forum__on">On ' . esc_html($date) . '<span class="lewes-forum__author"><b> ' . esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) . '</b> wrote:</span></span>';
+                $html .= '<div class="lewes-forum__body" style="line-height:1.7em;margin-top:10px;">' . $this->format_legacy_body((string) $post->Body) . '</div>';
+                $html .= '<span class="lewes-forum__link"></span>';
+                $html .= '</div>';
             }
 
-            $html .= '</div>';
-            return $html;
+            $html .= '</div></div>';
+
         }
 
         $page = max(1, absint(get_query_var('forum_page')));
@@ -153,15 +156,39 @@ final class Lewes_Forum {
         return $html;
     }
 
+    private function format_legacy_body(string $body): string {
+        $body = str_replace(["\\r\\n", "\\r"], "\\n", $body);
+        $allowed = [
+            'br' => [],
+            'p' => [],
+            'strong' => [],
+            'b' => [],
+            'em' => [],
+            'i' => [],
+            'u' => [],
+            'a' => ['href' => [], 'title' => [], 'target' => [], 'rel' => []],
+            'img' => ['src' => [], 'alt' => [], 'title' => [], 'width' => [], 'height' => [], 'class' => [], 'style' => []],
+        ];
+        $body = wp_kses($body, $allowed);
+        return nl2br($body, false);
+    }
+
     private function styles(): string {
         return '<style>
         .lewes-forum{max-width:100%;color:inherit}
-        .lewes-forum__thread-title{font-size:1.8em;line-height:1.25;margin:0 0 22px}
-        .lewes-forum__post{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid #ddd}
-        .lewes-forum__likes{font-size:1em;line-height:1.3;margin:0 0 10px}
-        .lewes-forum__post-meta{margin:0 0 12px;line-height:1.5}
-        .lewes-forum__body{line-height:1.65;overflow-wrap:anywhere}
-        .lewes-forum__body p{margin:0 0 12px}
-        .lewes-forum__body img{max-width:100%;height:auto}
+        .lewes-forum .replies{width:100%}
+        .lewes-forum .col-lg-12{box-sizing:border-box;width:100%;position:relative;padding:12px 15px;margin:0 0 12px;border:1px solid #ddd;border-radius:6px}
+        .lewes-forum .clickedreply{background:#fff}
+        .lewes-forum .reply{background:#f8f8f8}
+        .lewes-forum .divRate{float:right;display:flex;gap:12px;align-items:center;margin:0 0 8px 12px}
+        .lewes-forum .sLike,.lewes-forum .sDislike{display:inline-flex;align-items:center;gap:5px}
+        .lewes-forum .imgLike{margin-left:5px}
+        .lewes-forum .imgDislike{margin-right:5px;margin-top:3px}
+        .lewes-forum .lewes-forum__on{display:inline}
+        .lewes-forum .lewes-forum__author{white-space:nowrap}
+        .lewes-forum .lewes-forum__body{line-height:1.7em;margin-top:10px;overflow-wrap:anywhere}
+        .lewes-forum .lewes-forum__body img{width:100%;height:auto;max-width:100%;border-radius:6px}
+        .lewes-forum .col-lg-12:after{content:"";display:block;clear:both}
         </style>';
-    }}
+    }
+}
