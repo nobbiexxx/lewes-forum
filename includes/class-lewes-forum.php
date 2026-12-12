@@ -17,8 +17,43 @@ final class Lewes_Forum {
         require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum-archive.php';
         (new Lewes_Forum_Admin())->register();
         add_shortcode('lewes_forum', [$this, 'render_forum']);
+        add_shortcode('lewes_forum_thread', [$this, 'render_forum_thread']);
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
+        add_action('init', [$this, 'ensure_thread_page'], 20);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
+    }
+
+    /**
+     * Ensure the dedicated thread page exists without altering an existing page.
+     */
+    public function ensure_thread_page(): int {
+        $parent = get_page_by_path('forum', OBJECT, 'page');
+        if (!$parent || $parent->post_status !== 'publish') {
+            return 0;
+        }
+
+        $existing = get_page_by_path('forum/post', OBJECT, 'page');
+        if ($existing) {
+            return (int) $existing->ID;
+        }
+
+        $created = wp_insert_post([
+            'post_type' => 'page',
+            'post_status' => 'publish',
+            'post_title' => 'Post',
+            'post_name' => 'post',
+            'post_parent' => (int) $parent->ID,
+            'post_content' => '[lewes_forum_thread]',
+        ], true);
+
+        if (is_wp_error($created)) {
+            error_log('Lewes Forum: could not create thread page: ' . $created->get_error_message());
+            return 0;
+        }
+
+        // The new child page changes the page hierarchy used by rewrite routing.
+        flush_rewrite_rules(false);
+        return (int) $created;
     }
 
     public function render_forum($atts = [], $content = ''): string {
@@ -28,51 +63,6 @@ final class Lewes_Forum {
             return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
                 esc_html__('The historic forum archive table could not be found.', 'lewes-forum') .
                 '</p></div>';
-        }
-
-        $post_id = absint(get_query_var('forum_thread'));
-        if ($post_id > 0) {
-            $thread_id = $archive->get_thread_id($post_id);
-            if (!$thread_id) {
-                return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
-                    esc_html__('This discussion is unavailable.', 'lewes-forum') .
-                    '</p><p><a href="' . esc_url(get_permalink()) . '">' .
-                    esc_html__('Back to all discussions', 'lewes-forum') . '</a></p></div>';
-            }
-
-            $posts = $archive->get_thread($thread_id);
-            if (!$posts) {
-                return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
-                    esc_html__('This discussion is unavailable.', 'lewes-forum') .
-                    '</p></div>';
-            }
-
-            $root = $posts[0];
-            $html = $this->styles();
-            $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes"><div class="replies">';
-
-            foreach ($posts as $post) {
-                $post_id = (int) $post->ID;
-                $is_root = ($post_id === (int) $root->ID);
-                $likes = isset($post->Dolike) ? (int) $post->Dolike : 0;
-                $dislikes = isset($post->Dislike) ? (int) $post->Dislike : 0;
-                $date = mysql2date('D j M \\a\\t g:ia', $post->Postdate);
-
-                $html .= '<a name="' . $post_id . '" id="' . $post_id . '"></a>';
-                $html .= '<div class="col-lg-12 img-rounded ' . ($is_root ? 'clickedreply' : 'reply') . '">';
-                $html .= '<div class="divRate" rel="' . $post_id . '">';
-                $html .= '<div class="sLike"><i class="imgLike fa-flip-horizontal fa fa-thumbs-up"></i><span class="iLike">' . $likes . '</span></div>';
-                $html .= '<div class="sDislike"><span class="iDislike">' . ($dislikes > 0 ? $dislikes : '&nbsp;') . '</span><i class="imgDislike fa fa-thumbs-o-down"></i></div>';
-                $html .= '</div>';
-                $html .= '<span class="lewes-forum__on">On ' . esc_html($date) . '<span class="lewes-forum__author"><b> ' . esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) . '</b> wrote:</span></span>';
-                $html .= '<div class="lewes-forum__body" style="line-height:1.7em;margin-top:10px;">' . $this->format_legacy_body((string) $post->Body) . '</div>';
-                $html .= '<span class="lewes-forum__link"></span>';
-                $html .= '</div>';
-            }
-
-            $html .= '</div></div>';
-            return $html;
-
         }
 
         $page = max(1, absint(get_query_var('forum_page')));
@@ -102,6 +92,64 @@ final class Lewes_Forum {
         }
 
         $html .= '</ul></div>';
+        return $html;
+    }
+
+    public function render_forum_thread($atts = [], $content = ''): string {
+        $archive = new Lewes_Forum_Archive();
+        if (!Lewes_Forum_Database::legacy_table_exists()) {
+            return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
+                esc_html__('The historic forum archive table could not be found.', 'lewes-forum') .
+                '</p></div>';
+        }
+
+        $post_id = absint(get_query_var('forum_thread'));
+        if ($post_id < 1) {
+            return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
+                esc_html__('No discussion was specified.', 'lewes-forum') .
+                '</p><p><a href="' . esc_url(home_url('/forum/')) . '">' .
+                esc_html__('Back to all discussions', 'lewes-forum') . '</a></p></div>';
+        }
+
+        $thread_id = $archive->get_thread_id($post_id);
+        if (!$thread_id) {
+            return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
+                esc_html__('This discussion is unavailable.', 'lewes-forum') .
+                '</p><p><a href="' . esc_url(home_url('/forum/')) . '">' .
+                esc_html__('Back to all discussions', 'lewes-forum') . '</a></p></div>';
+        }
+
+        $posts = $archive->get_thread($thread_id);
+        if (!$posts) {
+            return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
+                esc_html__('This discussion is unavailable.', 'lewes-forum') .
+                '</p></div>';
+        }
+
+        $root = $posts[0];
+        $html = $this->styles();
+        $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes"><div class="replies">';
+
+        foreach ($posts as $post) {
+            $reply_id = (int) $post->ID;
+            $is_root = ($reply_id === (int) $root->ID);
+            $likes = isset($post->Dolike) ? (int) $post->Dolike : 0;
+            $dislikes = isset($post->Dislike) ? (int) $post->Dislike : 0;
+            $date = mysql2date('D j M \\a\\t g:ia', $post->Postdate);
+
+            $html .= '<a name="' . $reply_id . '" id="' . $reply_id . '"></a>';
+            $html .= '<div class="col-lg-12 img-rounded ' . ($is_root ? 'clickedreply' : 'reply') . '">';
+            $html .= '<div class="divRate" rel="' . $reply_id . '">';
+            $html .= '<div class="sLike"><i class="imgLike fa-flip-horizontal fa fa-thumbs-up"></i><span class="iLike">' . $likes . '</span></div>';
+            $html .= '<div class="sDislike"><span class="iDislike">' . ($dislikes > 0 ? $dislikes : '&nbsp;') . '</span><i class="imgDislike fa fa-thumbs-o-down"></i></div>';
+            $html .= '</div>';
+            $html .= '<span class="lewes-forum__on">On ' . esc_html($date) . '<span class="lewes-forum__author"><b> ' . esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) . '</b> wrote:</span></span>';
+            $html .= '<div class="lewes-forum__body" style="line-height:1.7em;margin-top:10px;">' . $this->format_legacy_body((string) $post->Body) . '</div>';
+            $html .= '<span class="lewes-forum__link"></span>';
+            $html .= '</div>';
+        }
+
+        $html .= '</div></div>';
         return $html;
     }
 
