@@ -146,7 +146,13 @@ final class Lewes_Forum {
 
         $root = $posts[0];
         $html = $this->styles();
-        $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes"><div class="replies">';
+        $thread_title = trim((string) ($root->Subject ?? ''));
+        if ($thread_title === '') {
+            $thread_title = __('Discussion', 'lewes-forum');
+        }
+        $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes">';
+        $html .= '<h2 class="lewes-forum__title">' . esc_html($thread_title) . '</h2>';
+        $html .= '<div class="replies">';
 
         foreach ($posts as $post) {
             $reply_id = (int) $post->ID;
@@ -221,6 +227,7 @@ final class Lewes_Forum {
         .lewes-forum--index .newstar{margin-left:5px}
         .lewes-forum--index .newstar.hidden{display:none}
         .lewes-forum--index ul.responses{list-style:none;margin:0;padding:0}
+        .lewes-forum .lewes-forum__title{margin:0 0 18px;padding:0;line-height:1.25}
         .lewes-forum .replies{width:100%}
         .lewes-forum .col-lg-12{box-sizing:border-box;width:100%;position:relative;padding:12px 15px;margin:0 0 12px;border:1px solid #ddd;border-radius:6px}
         .lewes-forum .clickedreply{background:#fff}
