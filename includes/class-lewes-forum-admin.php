@@ -27,7 +27,7 @@ final class Lewes_Forum_Admin {
 
         $integrity = Lewes_Forum_Database::legacy_integrity();
         echo '<div class="wrap"><h1>Lewes Forum</h1>';
-        echo '<p>Historical and new forum posts will use the existing legacy forum table. This plugin does not create a second posts table or store forum posts in <code>wp_posts</code>. The legacy archive is currently read-only.</p>';
+        echo '<p>Historical and new forum posts use the existing legacy forum table. This plugin does not create a second posts table or store forum posts in <code>wp_posts</code>. New replies are submitted using independent forum accounts.</p>';
         echo '<h2>Legacy archive diagnostics</h2>';
 
         if (empty($integrity['available'])) {
@@ -44,7 +44,7 @@ final class Lewes_Forum_Admin {
         }
 
         echo '<h2>Current functionality</h2>';
-        echo '<p>The public shortcode displays the live historical thread archive. Opening a thread through its legacy URL resolves the supplied post ID to its opening post, including when the supplied ID belongs to a reply. Registration, posting, replies and moderation are not implemented yet.</p>';
+        echo '<p>The public shortcode displays live historical discussions. Visitors can register an independent forum account, log in and post replies. Passwords are stored as password hashes. Replies are linked to their opening post through <code>originID</code>, and to the preceding post through <code>PrevRef</code>. New replies are explicitly marked live. Public thread queries continue to exclude every row where <code>Live</code> is not 1. Administrator moderation tools and email verification are not yet implemented.</p>';
         echo '</div>';
     }
 }
