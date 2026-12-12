@@ -20,6 +20,7 @@ final class Lewes_Forum {
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
         add_filter('request', [$this, 'route_legacy_thread_request'], 1);
+        add_filter('template_include', [$this, 'use_legacy_thread_template'], 99);
     }
 
     /**
@@ -52,6 +53,34 @@ final class Lewes_Forum {
         $query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
         $query_vars['forum_thread'] = absint($matches[2]);
         return $query_vars;
+    }
+
+    /**
+     * Render legacy thread URLs outside Divi's page-builder content pipeline.
+     *
+     * Divi currently returns the page chrome but suppresses the page body for
+     * these rewritten requests. Keep the normal theme header/footer and render
+     * the forum shortcode directly in a lightweight plugin template.
+     */
+    public function use_legacy_thread_template(string $template): string {
+        if (!isset($_SERVER['REQUEST_URI'])) {
+            return $template;
+        }
+
+        $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
+        $forum_path = trim((string) wp_parse_url(home_url('/forum/'), PHP_URL_PATH), '/');
+        $prefix = preg_quote($forum_path, '#');
+        $pattern = '#^' . ($prefix !== '' ? $prefix . '/' : '') . 'post/([^/]+)/([0-9]+)/?$#';
+
+        if (!preg_match($pattern, trim($path, '/'), $matches)) {
+            return $template;
+        }
+
+        set_query_var('forum_slug', sanitize_title(rawurldecode($matches[1])));
+        set_query_var('forum_thread', absint($matches[2]));
+
+        $thread_template = LEWES_FORUM_DIR . 'templates/legacy-thread.php';
+        return is_readable($thread_template) ? $thread_template : $template;
     }
 
     public function render_forum($atts = [], $content = ''): string {
