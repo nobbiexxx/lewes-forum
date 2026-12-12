@@ -42,7 +42,10 @@ final class Lewes_Forum__Archive {
                 '</p></div>';
         }
 
-        $thread_id = isset($_GET['forum_thread']) ? absint(wp_unslash($_GET['forum_thread'])) : 0;
+        $thread_id = absint(get_query_var('forum_thread'));
+        if (!$thread_id && isset($_GET['forum_thread'])) {
+            $thread_id = absint(wp_unslash($_GET['forum_thread'])); // Backwards-compatible interim query URL.
+        }
         $search = isset($_GET['forum_search']) ? sanitize_text_field(wp_unslash($_GET['forum_search'])) : '';
 
         ob_start();
@@ -144,10 +147,7 @@ final class Lewes_Forum__Archive {
         echo '<th>' . esc_html__('Last activity', 'lewes-forum') . '</th>';
         echo '</tr></thead><tbody>';
         foreach ($rows as $row) {
-            $url = add_query_arg('forum_thread', (int) $row->ID, remove_query_arg(array('forum_page', 'forum_search')));
-            if ($search !== '') {
-                $url = add_query_arg('forum_search', $search, $url);
-            }
+            $url = $this->thread_url((int) $row->ID, (string) $row->Subject);
             echo '<tr><td class="lewes-forum__topic">';
             echo '<a href="' . esc_url($url) . '">' . esc_html($row->Subject !== '' ? $row->Subject : __('(no subject)', 'lewes-forum')) . '</a>';
             echo '<span class="lewes-forum__author">' . esc_html($row->Nickname) . ' · ' . esc_html($this->format_date($row->Postdate)) . '</span>';
@@ -212,7 +212,7 @@ final class Lewes_Forum__Archive {
 
         echo '<p class="lewes-forum__back"><a href="' . esc_url(remove_query_arg('forum_thread')) . '">← ' . esc_html__('All discussions', 'lewes-forum') . '</a></p>';
         echo '<h3 class="lewes-forum__thread-title">' . esc_html($root->Subject) . '</h3>';
-        echo '<div class="lewes-forum__posts">';
+        echo '<div class="lewes-forum__posts" id="Lewes">';
         foreach ($rows as $row) {
             echo '<article class="lewes-forum__post" id="forum-post-' . esc_attr((string) $row->ID) . '">';
             echo '<header><strong>' . esc_html($row->Nickname) . '</strong><time datetime="' . esc_attr(mysql2date('c', $row->Postdate, false)) . '">' . esc_html($this->format_date($row->Postdate)) . '</time></header>';
@@ -221,6 +221,14 @@ final class Lewes_Forum__Archive {
         }
         echo '</div>';
         echo '<p class="lewes-forum__archive-note">' . esc_html__('You are viewing the public archive. New posting and member accounts are being added separately.', 'lewes-forum') . '</p>';
+    }
+
+    private function thread_url(int $post_id, string $subject): string {
+        $slug = trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', trim($subject)), '_');
+        if ($slug === '') {
+            $slug = 'discussion';
+        }
+        return home_url('/forum/post/' . rawurlencode($slug) . '/' . $post_id . '#Lewes');
     }
 
     private function format_date(string $date): string {
