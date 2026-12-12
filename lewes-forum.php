@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Lewes Forum
  * Description: Restores the Lewes Forum with independent forum accounts and moderated archive integration.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires at least: 6.2
  * Requires PHP: 8.1
  * Author: Lewes.co.uk
@@ -10,7 +10,7 @@
  */
 if (!defined('ABSPATH')) { exit; }
 
-define('LEWES_FORUM_VERSION', '0.1.0');
+define('LEWES_FORUM_VERSION', '0.2.0');
 define('LEWES_FORUM_FILE', __FILE__);
 define('LEWES_FORUM_DIR', plugin_dir_path(__FILE__));
 define('LEWES_FORUM_URL', plugin_dir_url(__FILE__));
