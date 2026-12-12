@@ -21,6 +21,7 @@ final class Lewes_Forum {
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_action('init', [$this, 'ensure_thread_page'], 20);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
+        add_filter('request', ['Lewes_Forum_Archive', 'route_legacy_thread_request']);
     }
 
     /**
