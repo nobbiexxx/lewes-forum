@@ -111,6 +111,36 @@ final class Lewes_Forum_Archive {
         );
     }
 
+    /**
+     * Resolve legacy forum URLs explicitly after WordPress has parsed the request.
+     * This avoids relying on page-hierarchy rewrite matching for the nested path.
+     */
+    public static function route_legacy_thread_request(array $query_vars): array {
+        $request_uri = isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '';
+        $request_path = wp_parse_url($request_uri, PHP_URL_PATH);
+        $home_path = wp_parse_url(home_url('/'), PHP_URL_PATH);
+
+        if (!is_string($request_path)) {
+            return $query_vars;
+        }
+
+        $home_path = is_string($home_path) ? untrailingslashit($home_path) : '';
+        if ($home_path !== '' && strpos($request_path, $home_path . '/') === 0) {
+            $request_path = substr($request_path, strlen($home_path));
+        }
+
+        if (!preg_match('#^/forum/post/([^/]+)/([0-9]+)/?$#', $request_path, $matches)) {
+            return $query_vars;
+        }
+
+        $query_vars['pagename'] = 'forum/post';
+        $query_vars['forum_thread'] = absint($matches[2]);
+        $query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
+        unset($query_vars['page_id'], $query_vars['name'], $query_vars['error']);
+
+        return $query_vars;
+    }
+
     public static function register_query_vars(array $vars): array {
         $vars[] = 'forum_thread';
         $vars[] = 'forum_slug';
