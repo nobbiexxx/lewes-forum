@@ -127,6 +127,7 @@ final class Lewes_Forum {
             }
 
             $html .= '</div></div>';
+            return $html;
 
         }
 
@@ -135,25 +136,29 @@ final class Lewes_Forum {
         $threads = $result['threads'];
 
         $html = $this->styles();
-        $html .= '<div class="lewes-forum lewes-forum--index">';
-        $html .= '<h2 class="lewes-forum__heading">' . esc_html__('Lewes Forum discussions', 'lewes-forum') . '</h2>';
+        $html .= '<div class="lewes-forum lewes-forum--index"><ul class="threads">';
 
         if (!$threads) {
-            $html .= '<p class="lewes-forum__notice">' . esc_html__('There are no visible discussions to display.', 'lewes-forum') . '</p>';
+            $html .= '<li class="lewes-forum__notice">' . esc_html__('There are no visible discussions to display.', 'lewes-forum') . '</li>';
         } else {
             foreach ($threads as $thread) {
                 $url = Lewes_Forum_Archive::thread_url((int) $thread->ID, (string) $thread->Subject);
-                $html .= '<article class="lewes-forum__thread-row">';
-                $html .= '<h3><a href="' . esc_url($url) . '">' . esc_html($thread->Subject ?: __('Discussion', 'lewes-forum')) . '</a></h3>';
-                $html .= '<div class="lewes-forum__summary"><span>' .
-                    esc_html($thread->Nickname ?: __('Anonymous', 'lewes-forum')) . '</span>';
-                $html .= '<span>' . esc_html(mysql2date(get_option('date_format'), $thread->Postdate)) . '</span>';
-                $html .= '</div></article>';
+                $subject = $thread->Subject ?: __('Discussion', 'lewes-forum');
+                $author = $thread->Nickname ?: __('Anonymous', 'lewes-forum');
+                $date = mysql2date('j M g:ia', $thread->Postdate);
+
+                $html .= '<li class="thread nonpolitical">';
+                $html .= '<a id="hyPost" href="' . esc_url($url) . '"><b><i class="fa fa-comment"></i>&nbsp; ' . esc_html($subject) . '</b></a> - ';
+                $html .= '<span class="Author">' . esc_html($author) . '</span>';
+                $html .= '<span class="Date"> ' . esc_html($date) . '</span>';
+                $html .= '<span class="newstar hidden" title="Recent post" rel=""><i class="fa fa-star fa-spin"></i></span>';
+                $html .= '<ul class="responses"></ul>';
+                $html .= '</li>';
             }
         }
 
-        $html .= '</div>';
-        return $html;
+        $html .= '</ul></div>';
+
     }
 
     private function format_legacy_body(string $body): string {
