@@ -9,6 +9,7 @@
  * Text Domain: lewes-forum
  */
 
+
 if (!defined('ABSPATH')) {
     exit;
 }
