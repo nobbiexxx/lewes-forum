@@ -1,0 +1,24 @@
+.lewes-forum {
+    color: #222;
+    font-family: inherit;
+    max-width: 100%;
+}
+.lewes-forum__header {
+    border-bottom: 1px solid #c9c9c9;
+    margin-bottom: 1rem;
+    padding-bottom: .5rem;
+}
+.lewes-forum__header h2 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+    margin: 0;
+}
+.lewes-forum__notice {
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: .85rem 1rem;
+}
+.lewes-forum__notice p {
+    margin: 0;
+}
