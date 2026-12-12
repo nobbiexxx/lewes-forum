@@ -97,6 +97,20 @@ final class Lewes_Forum {
     }
 
     public function render_forum_thread($atts = [], $content = ''): string {
+        try {
+            return $this->render_forum_thread_output($atts, $content);
+        } catch (Throwable $error) {
+            error_log(
+                'Lewes Forum thread shortcode failed: ' .
+                $error->getMessage() . ' in ' .
+                $error->getFile() . ':' . $error->getLine()
+            );
+
+            return '<div class="lewes-forum lewes-forum--error"><p>The discussion could not be displayed. The site administrator has been notified.</p></div>';
+        }
+    }
+
+    private function render_forum_thread_output($atts = [], $content = ''): string {
         $archive = new Lewes_Forum_Archive();
         if (!Lewes_Forum_Database::legacy_table_exists()) {
             return '<div class="lewes-forum"><p class="lewes-forum__notice">' .
