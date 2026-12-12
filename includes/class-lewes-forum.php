@@ -19,62 +19,6 @@ final class Lewes_Forum {
         add_shortcode('lewes_forum', [$this, 'render_forum']);
         add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
-        add_filter('request', [$this, 'route_legacy_thread_request'], 1);
-        add_filter('the_content', [$this, 'filter_legacy_thread_content'], 1);
-    }
-
-    /**
-     * Resolve historic thread URLs to the published Forum page before WP_Query.
-     */
-    public function route_legacy_thread_request(array $query_vars): array {
-        if (!isset($_SERVER['REQUEST_URI'])) {
-            return $query_vars;
-        }
-
-        $path = (string) wp_parse_url(wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
-        $forum_path = trim((string) wp_parse_url(home_url('/forum/'), PHP_URL_PATH), '/');
-        $prefix = preg_quote($forum_path, '#');
-        $pattern = '#^' . ($prefix !== '' ? $prefix . '/' : '') . 'post/([^/]+)/([0-9]+)/?$#';
-
-        if (!preg_match($pattern, trim($path, '/'), $matches)) {
-            return $query_vars;
-        }
-
-        // Resolve the existing Forum page as a page-ID query before WP_Query
-        // is constructed. Avoid mutating WP::query_vars in parse_request,
-        // which can leave page-builder integrations with an incomplete page query.
-        $forum_page = get_page_by_path('forum', OBJECT, 'page');
-        if (!$forum_page || $forum_page->post_status !== 'publish') {
-            return $query_vars;
-        }
-
-        unset($query_vars['pagename'], $query_vars['name'], $query_vars['error']);
-        $query_vars['page_id'] = (int) $forum_page->ID;
-        $query_vars['forum_slug'] = sanitize_title(rawurldecode($matches[1]));
-        $query_vars['forum_thread'] = absint($matches[2]);
-        return $query_vars;
-    }
-
-    /**
-     * Replace the Forum page body for a legacy thread request while allowing
-     * Divi's normal page template, Theme Builder header and footer to render.
-     */
-    public function filter_legacy_thread_content(string $content): string {
-        if (!is_singular('page') || get_queried_object_id() < 1) {
-            return $content;
-        }
-
-        $forum_page = get_page_by_path('forum', OBJECT, 'page');
-        if (!$forum_page || get_queried_object_id() !== (int) $forum_page->ID) {
-            return $content;
-        }
-
-        $post_id = absint(get_query_var('forum_thread'));
-        if ($post_id < 1) {
-            return $content;
-        }
-
-        return $this->render_forum();
     }
 
     public function render_forum($atts = [], $content = ''): string {
