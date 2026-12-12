@@ -26,7 +26,7 @@ require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum.php';
 register_activation_hook(__FILE__, static function (): void {
     Lewes_Forum_Database::install();
     Lewes_Forum_Archive::register_rewrite_rule();
-    (new Lewes_Forum())->ensure_thread_page();
+    Lewes_Forum::instance()->ensure_thread_page();
     flush_rewrite_rules();
 });
 
