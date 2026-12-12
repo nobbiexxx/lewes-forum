@@ -106,21 +106,20 @@ final class Lewes_Forum {
             $root = $posts[0];
             $html = $this->styles();
             $html .= '<div class="lewes-forum lewes-forum--thread" id="Lewes">';
-            $html .= '<p class="lewes-forum__back"><a href="' . esc_url(get_permalink()) . '">&larr; ' .
-                esc_html__('All discussions', 'lewes-forum') . '</a></p>';
-            $html .= '<h2 class="lewes-forum__thread-title">' . esc_html($root->Subject ?: __('Discussion', 'lewes-forum')) . '</h2>';
+            $html .= '<h1 class="lewes-forum__thread-title">' . esc_html($root->Subject ?: __('Discussion', 'lewes-forum')) . '</h1>';
 
-            foreach ($posts as $index => $post) {
+            foreach ($posts as $post) {
                 $html .= '<article class="lewes-forum__post" id="post-' . (int) $post->ID . '">';
-                $html .= '<div class="lewes-forum__post-meta"><strong>' .
-                    esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) . '</strong>';
-                $html .= '<time datetime="' . esc_attr(mysql2date('c', $post->Postdate, false)) . '">' .
-                    esc_html(mysql2date(get_option('date_format') . ' ' . get_option('time_format'), $post->Postdate)) .
-                    '</time></div>';
-                if ($index > 0 && !empty($post->Subject)) {
-                    $html .= '<h3 class="lewes-forum__reply-title">' . esc_html($post->Subject) . '</h3>';
+                $likes = isset($post->Dolike) ? (int) $post->Dolike : 0;
+                if ($likes > 0) {
+                    $html .= '<div class="lewes-forum__likes">' . $likes . '</div>';
                 }
-                $html .= '<div class="lewes-forum__body">' . nl2br(esc_html((string) $post->Body)) . '</div>';
+                $html .= '<p class="lewes-forum__post-meta">On ' .
+                    esc_html(mysql2date('D j M \\a\\t g:ia', $post->Postdate)) .
+                    ' <strong>' . esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) .
+                    '</strong> wrote:</p>';
+                $html .= '<div class="lewes-forum__body">' .
+                    wp_kses_post(wpautop((string) $post->Body)) . '</div>';
                 $html .= '</article>';
             }
 
@@ -157,16 +156,12 @@ final class Lewes_Forum {
     private function styles(): string {
         return '<style>
         .lewes-forum{max-width:100%;color:inherit}
-        .lewes-forum__thread-row{padding:15px 0;border-bottom:1px solid #ddd}
-        .lewes-forum__thread-row h3{font-size:1.12em;line-height:1.35;margin:0 0 7px}
-        .lewes-forum__thread-row h3 a{text-decoration:none}
-        .lewes-forum__summary,.lewes-forum__post-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.88em;opacity:.78}
-        .lewes-forum__post{padding:18px 0;border-bottom:1px solid #ddd;scroll-margin-top:30px}
-        .lewes-forum__post-meta{justify-content:space-between;margin-bottom:10px}
-        .lewes-forum__thread-title{margin:12px 0 18px}
-        .lewes-forum__reply-title{font-size:1em;margin:0 0 8px}
+        .lewes-forum__thread-title{font-size:1.8em;line-height:1.25;margin:0 0 22px}
+        .lewes-forum__post{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid #ddd}
+        .lewes-forum__likes{font-size:1em;line-height:1.3;margin:0 0 10px}
+        .lewes-forum__post-meta{margin:0 0 12px;line-height:1.5}
         .lewes-forum__body{line-height:1.65;overflow-wrap:anywhere}
-        .lewes-forum__back{margin:0 0 12px}
+        .lewes-forum__body p{margin:0 0 12px}
+        .lewes-forum__body img{max-width:100%;height:auto}
         </style>';
-    }
-}
+    }}
