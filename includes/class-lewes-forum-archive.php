@@ -179,9 +179,25 @@ final class Lewes_Forum__Archive {
         $posts = $this->post_table_sql();
         $state = $this->state_table_sql();
 
-        // The opening post must itself be live. A live reply cannot resurrect
-        // a hidden opening post.
-        $root = $wpdb->get_row($wpdb->prepare(
+        // The URL ID may identify the opening post or any reply. Resolve
+        // the supplied row to its origin/root ID before loading the discussion.
+        // Do not require the referenced reply itself to be Live: an old bookmark
+        // may point to a now-hidden reply. The opening post must still be Live.
+        $referenced = $wpdb->get_row($wpdb->prepare(
+            "SELECT ID, originID
+             FROM {$posts}
+             WHERE ID = %d
+             LIMIT 1",
+            $thread_id
+        ));
+
+        $root_id = $referenced
+            ? (int) (($referenced->originID === null || (int) $referenced->originID === 0)
+                ? $referenced->ID
+                : $referenced->originID)
+            : 0;
+
+        $root = $root_id > 0 ? $wpdb->get_row($wpdb->prepare(
             "SELECT root.ID, root.Subject
              FROM {$posts} root
              LEFT JOIN {$state} s ON s.post_id = root.ID
@@ -190,8 +206,8 @@ final class Lewes_Forum__Archive {
                AND COALESCE(NULLIF(root.originID, 0), root.ID) = root.ID
                AND COALESCE(s.is_deleted, 0) = 0
              LIMIT 1",
-            $thread_id
-        ));
+            $root_id
+        )) : null;
 
         if (!$root) {
             echo '<p class="lewes-forum__empty">' . esc_html__('That discussion is not available.', 'lewes-forum') . '</p>';
@@ -207,7 +223,7 @@ final class Lewes_Forum__Archive {
                AND p.Live = 1
                AND COALESCE(s.is_deleted, 0) = 0
              ORDER BY p.Postdate ASC, p.ID ASC",
-            $thread_id
+            (int) $root->ID
         ));
 
         echo '<p class="lewes-forum__back"><a href="' . esc_url(remove_query_arg('forum_thread')) . '">← ' . esc_html__('All discussions', 'lewes-forum') . '</a></p>';
