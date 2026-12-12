@@ -102,8 +102,9 @@ final class Lewes_Forum_Archive {
     }
 
     /**
-     * Route legacy thread URLs to the actual WordPress child page.
-     * This preserves the normal page query used by Divi.
+     * Map the legacy URL to the real Divi child page without adding any
+     * custom query vars. The shortcode reads the post ID from REQUEST_URI.
+     * This gives Divi the same main query as /forum/post/ itself.
      */
     public static function register_rewrite_rule(): void {
         $thread_page = get_page_by_path('forum/post', OBJECT, 'page');
@@ -112,15 +113,15 @@ final class Lewes_Forum_Archive {
         }
 
         add_rewrite_rule(
-            '^forum/post/([^/]+)/([0-9]+)/?$',
-            'index.php?pagename=forum/post&forum_thread=$matches[2]&forum_slug=$matches[1]',
+            '^forum/post/([^/]+)/([0-9]+)/?
+}
+,
+            'index.php?pagename=forum/post',
             'top'
         );
     }
 
     public static function register_query_vars(array $vars): array {
-        $vars[] = 'forum_thread';
-        $vars[] = 'forum_slug';
         $vars[] = 'forum_page';
         return $vars;
     }
