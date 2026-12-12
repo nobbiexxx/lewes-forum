@@ -2,7 +2,7 @@
 
 A WordPress plugin to restore the Lewes Forum experience while preserving the legacy forum archive.
 
-## Development status.
+## Development status
 
 Initial foundation. The legacy table is read-only at this stage. No historical records are modified.
 
