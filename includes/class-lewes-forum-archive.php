@@ -125,7 +125,7 @@ final class Lewes_Forum__Archive {
                    AND reply.Live = 1
                    AND COALESCE(reply_state.is_deleted, 0) = 0) AS last_activity
             {$base}
-            ORDER BY COALESCE(last_activity, root.Postdate) DESC, root.ID DESC
+            ORDER BY last_activity DESC, root.ID DESC
             LIMIT %d OFFSET %d";
         $list_params = $params;
         $list_params[] = $per_page;
