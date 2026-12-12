@@ -195,7 +195,7 @@ final class Lewes_Forum__Archive {
 
         if (!$root) {
             echo '<p class="lewes-forum__empty">' . esc_html__('That discussion is not available.', 'lewes-forum') . '</p>';
-            echo '<p><a href="' . esc_url(remove_query_arg('forum_thread')) . '">' . esc_html__('Back to discussions', 'lewes-forum') . '</a></p>';
+            echo '<p><a href="' . esc_url(home_url('/forum/')) . '">' . esc_html__('Back to discussions', 'lewes-forum') . '</a></p>';
             return;
         }
 
