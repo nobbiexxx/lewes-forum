@@ -18,7 +18,7 @@ final class Lewes_Forum {
         (new Lewes_Forum_Admin())->register();
         add_shortcode('lewes_forum', [$this, 'render_forum']);
         add_shortcode('lewes_forum_thread', [$this, 'render_forum_thread']);
-        add_action('init', ['Lewes_Forum_Archive', 'register_rewrite_rule']);
+        add_action('parse_request', ['Lewes_Forum_Archive', 'route_legacy_thread_request'], 1);
         add_action('init', [$this, 'ensure_thread_page'], 20);
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
     }
