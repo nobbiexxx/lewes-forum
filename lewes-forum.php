@@ -17,6 +17,7 @@ define('LEWES_FORUM_URL', plugin_dir_url(__FILE__));
 
 require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum-installer.php';
 require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum-admin.php';
+require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum-archive.php';
 require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum-frontend.php';
 require_once LEWES_FORUM_DIR . 'includes/class-lewes-forum.php';
 
