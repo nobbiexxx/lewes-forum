@@ -13,6 +13,19 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Optional informational integration. Forum authentication and archive storage
+// remain independent; this registration does not link or migrate accounts.
+add_action('lewes_platform_register_modules', static function (): void {
+    if (function_exists('lewes_platform_register_module')) {
+        lewes_platform_register_module('forum', [
+            'label' => 'Forum',
+            'description' => 'Forum discussions, replies, voting and historic archive.',
+            'version' => '0.2.0',
+            'status' => 'connected',
+        ]);
+    }
+});
+
 define('LEWES_FORUM_VERSION', '0.2.0');
 define('LEWES_FORUM_FILE', __FILE__);
 define('LEWES_FORUM_DIR', plugin_dir_path(__FILE__));
