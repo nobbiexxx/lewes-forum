@@ -53,8 +53,8 @@ final class Lewes_Forum_Archive {
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT p.ID, p.Subject, p.Nickname, p.Body, p.Postdate, p.originID, p.PrevRef,
                     p.Mobile,
-                    COALESCE(v.likes, 0) AS vote_likes,
-                    COALESCE(v.dislikes, 0) AS vote_dislikes
+                    (COALESCE(p.Dolike, 0) + COALESCE(v.likes, 0)) AS vote_likes,
+                    (COALESCE(p.Dislike, 0) + COALESCE(v.dislikes, 0)) AS vote_dislikes
              FROM {$table} p
              LEFT JOIN (
                  SELECT post_id,
