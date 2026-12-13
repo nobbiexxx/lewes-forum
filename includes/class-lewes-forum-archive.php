@@ -49,12 +49,23 @@ final class Lewes_Forum_Archive {
         }
 
         $table = $this->table();
+        $votes = $wpdb->prefix . 'lewes_forum_votes';
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT ID, Subject, Nickname, Body, Postdate, originID, PrevRef,
-                    Dolike, Dislike, Mobile
-             FROM {$table}
-             WHERE Live = 1 AND (ID = %d OR originID = %d)
-             ORDER BY Postdate ASC, ID ASC",
+            "SELECT p.ID, p.Subject, p.Nickname, p.Body, p.Postdate, p.originID, p.PrevRef,
+                    p.Mobile,
+                    COALESCE(v.likes, 0) AS vote_likes,
+                    COALESCE(v.dislikes, 0) AS vote_dislikes
+             FROM {$table} p
+             LEFT JOIN (
+                 SELECT post_id,
+                        SUM(vote = 1) AS likes,
+                        SUM(vote = -1) AS dislikes
+                 FROM {$votes}
+                 WHERE post_type = 'post'
+                 GROUP BY post_id
+             ) v ON v.post_id = p.ID
+             WHERE p.Live = 1 AND (p.ID = %d OR p.originID = %d)
+             ORDER BY p.Postdate ASC, p.ID ASC",
             $thread_id,
             $thread_id
         ));
