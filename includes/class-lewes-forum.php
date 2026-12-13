@@ -20,6 +20,8 @@ final class Lewes_Forum {
         add_shortcode('lewes_forum_thread', [$this, 'render_forum_thread']);
         add_action('parse_request', ['Lewes_Forum_Archive', 'route_legacy_thread_request'], 1);
         add_action('init', [$this, 'ensure_thread_page'], 20);
+        add_action('wp_ajax_lewes_forum_vote', [$this, 'ajax_vote']);
+        add_action('wp_ajax_nopriv_lewes_forum_vote', [$this, 'ajax_vote']);
         Lewes_Forum_Auth::register_hooks();
         add_filter('query_vars', ['Lewes_Forum_Archive', 'register_query_vars']);
     }
@@ -158,15 +160,15 @@ final class Lewes_Forum {
         foreach ($posts as $post) {
             $reply_id = (int) $post->ID;
             $is_root = ($reply_id === (int) $root->ID);
-            $likes = isset($post->Dolike) ? (int) $post->Dolike : 0;
-            $dislikes = isset($post->Dislike) ? (int) $post->Dislike : 0;
+            $likes = isset($post->vote_likes) ? (int) $post->vote_likes : 0;
+            $dislikes = isset($post->vote_dislikes) ? (int) $post->vote_dislikes : 0;
             $date = mysql2date('D j M \\a\\t g:ia', $post->Postdate);
 
             $html .= '<a name="' . $reply_id . '" id="' . $reply_id . '"></a>';
             $html .= '<div class="col-lg-12 img-rounded ' . ($is_root ? 'clickedreply' : 'reply') . '">';
             $html .= '<div class="divRate" rel="' . $reply_id . '">';
-            $html .= '<div class="sLike"><i class="imgLike fa-flip-horizontal fa fa-thumbs-up"></i><span class="iLike">' . $likes . '</span></div>';
-            $html .= '<div class="sDislike"><span class="iDislike">' . ($dislikes > 0 ? $dislikes : '&nbsp;') . '</span><i class="imgDislike fa fa-thumbs-o-down"></i></div>';
+            $html .= '<button type="button" class="sLike" data-vote="1" aria-label="Like this post"><i class="imgLike fa-flip-horizontal fa fa-thumbs-up" aria-hidden="true"></i><span class="iLike">' . $likes . '</span></button>';
+            $html .= '<button type="button" class="sDislike" data-vote="-1" aria-label="Dislike this post"><span class="iDislike">' . $dislikes . '</span><i class="imgDislike fa fa-thumbs-o-down" aria-hidden="true"></i></button>';
             $html .= '</div>';
             $html .= '<span class="lewes-forum__on">On ' . esc_html($date) . '<span class="lewes-forum__author"><b> ' . esc_html($post->Nickname ?: __('Anonymous', 'lewes-forum')) . '</b> wrote:</span></span>';
             $html .= '<div class="lewes-forum__body" style="line-height:1.7em;margin-top:10px;">' . $this->format_legacy_body((string) $post->Body) . '</div>';
@@ -175,9 +177,90 @@ final class Lewes_Forum {
         }
 
         $html .= '</div>';
+        $html .= $this->vote_script();
         $html .= Lewes_Forum_Auth::render_reply_area((int) $root->ID);
         $html .= '</div>';
         return $html;
+    }
+
+
+    /**
+     * Record or change a vote. One vote per forum account, or per anonymous
+     * browser when the visitor is not logged in.
+     */
+    public function ajax_vote(): void {
+        check_ajax_referer('lewes_forum_vote', 'nonce');
+        global $wpdb;
+
+        $post_id = absint($_POST['post_id'] ?? 0);
+        $vote = (int) ($_POST['vote'] ?? 0);
+        if (!$post_id || !in_array($vote, [1, -1], true)) {
+            wp_send_json_error(['message' => 'Invalid vote.'], 400);
+        }
+
+        $posts = Lewes_Forum_Database::legacy_table();
+        $live = $wpdb->get_var($wpdb->prepare(
+            "SELECT ID FROM {$posts} WHERE ID = %d AND Live = 1",
+            $post_id
+        ));
+        if (!$live) {
+            wp_send_json_error(['message' => 'This post is no longer available.'], 404);
+        }
+
+        $user = Lewes_Forum_Auth::current_user();
+        if ($user) {
+            $identity = 'user:' . (int) $user->user_id;
+        } else {
+            $cookie_name = 'lewes_forum_voter';
+            $token = isset($_COOKIE[$cookie_name]) ? sanitize_text_field(wp_unslash($_COOKIE[$cookie_name])) : '';
+            if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+                $token = bin2hex(random_bytes(32));
+                setcookie($cookie_name, $token, [
+                    'expires' => time() + YEAR_IN_SECONDS,
+                    'path' => '/',
+                    'secure' => is_ssl(),
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
+                $_COOKIE[$cookie_name] = $token;
+            }
+            $identity = 'visitor:' . $token;
+        }
+
+        $voter_key = hash_hmac('sha256', $identity, wp_salt('auth'));
+        $votes = $wpdb->prefix . 'lewes_forum_votes';
+        $saved = $wpdb->query($wpdb->prepare(
+            "INSERT INTO {$votes} (post_type, post_id, voter_key, vote, created_at)
+             VALUES ('post', %d, %s, %d, %s)
+             ON DUPLICATE KEY UPDATE vote = VALUES(vote), created_at = VALUES(created_at)",
+            $post_id,
+            $voter_key,
+            $vote,
+            current_time('mysql', true)
+        ));
+
+        if ($saved === false) {
+            error_log('Lewes Forum vote failed: ' . $wpdb->last_error);
+            wp_send_json_error(['message' => 'Your vote could not be saved.'], 500);
+        }
+
+        $counts = $wpdb->get_row($wpdb->prepare(
+            "SELECT SUM(vote = 1) AS likes, SUM(vote = -1) AS dislikes
+             FROM {$votes} WHERE post_type = 'post' AND post_id = %d",
+            $post_id
+        ));
+        wp_send_json_success([
+            'likes' => (int) ($counts->likes ?? 0),
+            'dislikes' => (int) ($counts->dislikes ?? 0),
+        ]);
+    }
+
+    private function vote_script(): string {
+        $config = wp_json_encode([
+            'url' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce('lewes_forum_vote'),
+        ]);
+        return '<script>(function(){if(window.lewesForumVotingReady)return;window.lewesForumVotingReady=true;var cfg=' . $config . ';document.addEventListener("click",function(e){var button=e.target.closest(".lewes-forum--thread .divRate button[data-vote]");if(!button)return;var rate=button.closest(".divRate");var post=rate&&rate.getAttribute("rel");if(!post)return;var buttons=rate.querySelectorAll("button");buttons.forEach(function(b){b.disabled=true;});var data=new URLSearchParams({action:"lewes_forum_vote",nonce:cfg.nonce,post_id:post,vote:button.getAttribute("data-vote")});fetch(cfg.url,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/x-www-form-urlencoded; charset=UTF-8"},body:data.toString()}).then(function(r){return r.json();}).then(function(result){if(!result.success)throw new Error(result.data&&result.data.message||"Vote failed");var like=rate.querySelector(".iLike");var dislike=rate.querySelector(".iDislike");if(like)like.textContent=result.data.likes;if(dislike)dislike.textContent=result.data.dislikes;}).catch(function(){window.alert("Your vote could not be saved. Please try again.");}).finally(function(){buttons.forEach(function(b){b.disabled=false;});});});})();</script>';
     }
 
     /**
@@ -236,7 +319,8 @@ final class Lewes_Forum {
         .lewes-forum .clickedreply{background:#fff}
         .lewes-forum .reply{background:#f8f8f8}
         .lewes-forum .divRate{float:right;display:flex;gap:12px;align-items:center;margin:0 0 8px 12px}
-        .lewes-forum .sLike,.lewes-forum .sDislike{display:inline-flex;align-items:center;gap:5px}
+        .lewes-forum .sLike,.lewes-forum .sDislike{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:inherit;padding:2px 4px;font:inherit;cursor:pointer}
+        .lewes-forum .sLike:disabled,.lewes-forum .sDislike:disabled{opacity:.55;cursor:wait}
         .lewes-forum .imgLike{margin-left:5px}
         .lewes-forum .imgDislike{margin-right:5px;margin-top:3px}
         .lewes-forum .lewes-forum__on{display:inline}
